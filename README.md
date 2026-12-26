@@ -9,7 +9,7 @@
 | [p05_event_driven_wake](p05_event_driven_wake/README.md) | Event-Driven Wake | Postgres |
 | [p06_difficulty_aware_switching](p06_difficulty_aware_switching/README.md) | Difficulty-Aware Switching | model gateway |
 | [p07_episodic_memory](p07_episodic_memory/README.md) | Episodic Memory | Postgres |
-| [p08_supervisor_subagents](p08_supervisor_subagents/README.md) | Supervisor Subagents | local demo |
+| [p08_supervisor_subagents](p08_supervisor_subagents/README.md) | Supervisor Subagents | gateway in pipeline; local demo |
 | [p09_handoffs](p09_handoffs/README.md) | Agent Handoffs | local demo |
 | [p10_skills](p10_skills/README.md) | Skills | local demo |
 | [p11_hierarchical_teams](p11_hierarchical_teams/README.md) | Hierarchical Teams | local demo |
@@ -53,9 +53,17 @@
 ![Combined pipeline diagram](pipeline/diagram.svg)
 
 `common/` holds the gRPC client, database pool, schema and mock model server.
-Each pattern is expressed as a LangGraph workflow; `pipeline/` composes the
-patterns into one resumable workflow ([diagram](pipeline/diagram.svg)). Postgres
-continues to provide durable task, event and memory state.
+The resumable `pipeline/` workflow composes all eleven patterns across its
+coordinator and disposable worker ([diagram](pipeline/diagram.svg)); verification,
+external-state persistence and episodic memory run in `pipeline/worker.py`.
+Difficulty-aware switching selects the breadth of work; on-demand skills and
+supervisor subagents enrich planning; hierarchical teams turn the plan into
+durable exploration tasks. Disposable workers execute them, event-driven wake
+schedules verification, cross-agent verification checks findings, and the
+external store and episodic memory preserve results. A verifier-to-writer
+handoff delivers the final user-facing summary. The supervisor adds two
+planning calls per run. Postgres remains the source of durable task, event and
+memory state.
 
 ## Setup (Python 3.11+, PostgreSQL 14+)
 
@@ -110,3 +118,7 @@ a revise loop for rejected claims, and ranking of fan-out results.
 - Debouncing waits for a quiet interval but caps the wait, so a continuous event stream cannot starve planning.
 - Episodic lessons rank failures first, then repeat count and recency.
 - Relationship rows use a composite primary key, making link retries idempotent.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

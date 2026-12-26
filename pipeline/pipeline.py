@@ -1,9 +1,11 @@
-"""All seven patterns together: python -m pipeline.pipeline "objective" """
+"""All eleven patterns together: python -m pipeline.pipeline "objective" """
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
 import uuid
+from dataclasses import dataclass
 from typing import Any, TypedDict
 
 from common.db import apply_schema, create_pool
@@ -12,8 +14,60 @@ from common.sql import load_sql
 from langgraph.graph import END, START, StateGraph
 from p01_fan_out.pattern import STRATEGIES
 from p02_disposable_workers import pattern as queue
+from p08_supervisor_subagents.pattern import (
+    Assignment as SpecialistAssignment,
+    Specialist,
+    ask_supervisor,
+)
+from p09_handoffs.pattern import AgentReply, SwarmResult, Turn, run_swarm
+from p10_skills.pattern import Skill, SkillSession, run_turn
+from p11_hierarchical_teams.pattern import (
+    Assignment as TeamAssignment,
+    Specialist as TeamSpecialist,
+    Team,
+    run_team,
+)
 from p05_event_driven_wake.pattern import plan_loop
 from p06_difficulty_aware_switching.pattern import Signals, select_strategy, smoothed_success
+
+PIPELINE_SKILLS = (
+    Skill(
+        "performance_tuning",
+        "Focus on measurable runtime and throughput improvements.",
+        ("latency", "slow", "throughput", "performance"),
+        "Prefer measurable latency or throughput improvements; state the baseline "
+        "and avoid trading away correctness.",
+    ),
+    Skill(
+        "reliability_review",
+        "Look for failure handling, recovery and correctness risks.",
+        ("reliability", "failure", "recovery", "incident", "availability"),
+        "Identify failure modes, recovery behavior and evidence needed to verify "
+        "correctness.",
+    ),
+    Skill(
+        "migration_safety",
+        "Plan reversible, low-risk data and service migrations.",
+        ("migration", "schema", "database"),
+        "Use backward-compatible steps, define rollback conditions and protect "
+        "data integrity.",
+    ),
+)
+
+
+@dataclass(frozen=True)
+class PlannedExplore:
+    strategy: str
+    brief: str
+    team_path: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RunPlan:
+    loaded_skills: tuple[str, ...]
+    skill_instructions: str
+    supervisor_context: str
+    explorations: tuple[PlannedExplore, ...]
 
 
 class PipelineState(TypedDict, total=False):
@@ -24,7 +78,136 @@ class PipelineState(TypedDict, total=False):
     results: list[dict[str, Any]]
 
 
-async def _prepare_run(state: PipelineState) -> dict[str, str]:
+async def _skill_acknowledgement(
+    _request: str, _context: str, loaded: tuple[str, ...],
+) -> str:
+    return ", ".join(loaded) if loaded else "No specialized skill selected."
+
+
+def _exploration_team(objective: str, strategies: tuple[str, ...]) -> Team:
+    async def create_brief(task: str) -> str:
+        return task
+
+    specialists = {
+        strategy: TeamSpecialist(strategy, create_brief)
+        for strategy in strategies
+    }
+
+    def plan_strategy_work(task: str) -> tuple[TeamAssignment, ...]:
+        return tuple(
+            TeamAssignment(strategy, f"{task}\nFocus: {strategy}")
+            for strategy in strategies
+        )
+
+    exploration = Team("exploration_team", specialists, plan_strategy_work)
+    return Team(
+        "pipeline_supervisor",
+        {"exploration": exploration},
+        lambda _task: (TeamAssignment("exploration", objective),),
+    )
+
+
+async def _build_run_plan(
+    objective: str, strategy: str, llm: LLMClient,
+) -> RunPlan:
+    skill_turn = await run_turn(
+        objective, PIPELINE_SKILLS, _skill_acknowledgement, SkillSession())
+    skill_context = skill_turn.session.instruction_context
+
+    def planner_tool(name: str):
+        async def invoke(task: str) -> str:
+            reply = await llm.complete("explore", {
+                "task": task,
+                "strategy": f"planning-{name}",
+                "skill_instructions": skill_context,
+            })
+            return json.dumps(reply, sort_keys=True)
+        return invoke
+
+    supervisor = await ask_supervisor(
+        objective,
+        (
+            Specialist("requirements", planner_tool("requirements")),
+            Specialist("risk_review", planner_tool("risk_review")),
+        ),
+        (
+            SpecialistAssignment(
+                "requirements",
+                f"Objective: {objective}\nIdentify requirements and success criteria.",
+            ),
+            SpecialistAssignment(
+                "risk_review",
+                f"Objective: {objective}\nIdentify failure modes and verification evidence.",
+            ),
+        ),
+    )
+    chosen = STRATEGIES if strategy == "breadth_first" else STRATEGIES[:1]
+    team_report = await run_team(_exploration_team(objective, chosen), objective)
+    explorations = tuple(
+        PlannedExplore(
+            strategy=finding.path[-1],
+            brief=finding.result,
+            team_path=finding.path,
+        )
+        for finding in team_report.findings
+    )
+    return RunPlan(
+        loaded_skills=skill_turn.session.loaded_skills,
+        skill_instructions=skill_context,
+        supervisor_context=supervisor.answer,
+        explorations=explorations,
+    )
+
+
+async def _handoff_user_summary(
+    objective: str, results: list[dict[str, Any]],
+) -> SwarmResult:
+    verified_claims = [
+        row["input_data"]["claim"]
+        for row in results
+        if row["task_type"] == "verify"
+        and row["status"] == "done"
+        and row["output_data"].get("verdict") == "verified"
+    ]
+    review_count = sum(
+        row["output_data"].get("verdict") == "needs_review"
+        for row in results
+        if row["task_type"] == "verify" and row["status"] == "done"
+    )
+
+    async def verifier(
+        _request: str, _history: tuple[Turn, ...], _context: str | None,
+    ) -> AgentReply:
+        message = (
+            f"Verification found {len(verified_claims)} supported finding(s) "
+            f"and {review_count} item(s) needing review."
+        )
+        context = json.dumps({
+            "verified_claims": verified_claims,
+            "review_count": review_count,
+        })
+        return AgentReply(
+            message, handoff_to="response_writer", handoff_summary=context)
+
+    async def response_writer(
+        request: str, _history: tuple[Turn, ...], context: str | None,
+    ) -> AgentReply:
+        handoff = json.loads(context or "{}")
+        claims = handoff.get("verified_claims", [])
+        details = "; ".join(claims) if claims else "no findings were verified"
+        review_count = handoff.get("review_count", 0)
+        review_note = (
+            f" {review_count} item(s) still need review." if review_count else "")
+        return AgentReply(f"Completed '{request}': {details}.{review_note}")
+
+    return await run_swarm(
+        objective,
+        {"verifier": verifier, "response_writer": response_writer},
+        start_agent="verifier",
+    )
+
+
+async def _prepare_run(state: PipelineState) -> dict[str, Any]:
     pool = state["pool"]
     run_id = state["run_id"]
     await apply_schema(pool)
@@ -33,15 +216,23 @@ async def _prepare_run(state: PipelineState) -> dict[str, str]:
         strategy = await select_strategy(llm, Signals(
             horizon=0.6, evidence_confidence=0.2, context_utilization=0.1,
             historical_success=smoothed_success(row["ok"], row["bad"])))
+        plan = await _build_run_plan(state["objective"], strategy, llm)
 
-    # Fan-Out: the durable queue preserves each branch across restarts.
-    chosen = STRATEGIES if strategy == "breadth_first" else STRATEGIES[:1]
+    # The hierarchy plans branches; the durable queue preserves them across restarts.
     async with pool.acquire() as conn, conn.transaction():
         if not await conn.fetchval(
                 load_sql("pipeline/queries/run_has_tasks.sql"), run_id):
-            for name in chosen:
-                await queue.enqueue(conn, run_id, "explore", f"explore:{name}",
-                                    {"task": state["objective"], "strategy": name})
+            for item in plan.explorations:
+                await queue.enqueue(
+                    conn, run_id, "explore", f"explore:{item.strategy}", {
+                        "task": state["objective"],
+                        "strategy": item.strategy,
+                        "task_brief": item.brief,
+                        "team_path": list(item.team_path),
+                        "loaded_skills": list(plan.loaded_skills),
+                        "skill_instructions": plan.skill_instructions,
+                        "supervisor_context": plan.supervisor_context,
+                    })
         await conn.execute(
             load_sql("common/queries/insert_event.sql"), run_id, "run_started")
     return {"strategy": strategy}
@@ -90,7 +281,11 @@ async def _collect_results(state: PipelineState) -> dict[str, list[dict[str, Any
     rows = await state["pool"].fetch(
         load_sql("pipeline/queries/select_run_results.sql"), state["run_id"])
     print(f"strategy={state['strategy']}")
-    return {"results": [dict(row) for row in rows]}
+    results = [dict(row) for row in rows]
+    handoff = await _handoff_user_summary(state["objective"], results)
+    for turn in handoff.turns:
+        print(f"{turn.agent} to user: {turn.message}")
+    return {"results": results}
 
 
 def _build_pipeline_graph():

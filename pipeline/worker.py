@@ -14,6 +14,21 @@ from p04_external_state_store import pattern as store
 from p07_episodic_memory import pattern as memory
 
 
+def _exploration_prompt(
+    data: dict[str, Any], lessons: list[dict[str, Any]],
+) -> dict[str, Any]:
+    return {
+        "objective": data["task"],
+        "task": data.get("task_brief", data["task"]),
+        "strategy": data["strategy"],
+        "team_path": data.get("team_path", []),
+        "loaded_skills": data.get("loaded_skills", []),
+        "skill_instructions": data.get("skill_instructions", ""),
+        "supervisor_context": data.get("supervisor_context", ""),
+        "lessons": lessons,
+    }
+
+
 async def main(run_id: uuid.UUID) -> None:
     pool = await create_pool()
     try:
@@ -23,8 +38,8 @@ async def main(run_id: uuid.UUID) -> None:
                 try:
                     if task["task_type"] == "explore":
                         found = await llm.complete("explore", {
-                            **data,
-                            "lessons": await memory.recall(pool, "explore"),
+                            **_exploration_prompt(
+                                data, await memory.recall(pool, "explore")),
                         }, request_id=f"{agent}:{task['attempts']}")
                         await memory.record(
                             pool, "explore", data["strategy"], "success")
