@@ -1,7 +1,9 @@
 import unittest
 import uuid
+from unittest.mock import AsyncMock, patch
 
-from p02_disposable_workers.pattern import run_one
+from common.db import create_pool
+from p02_disposable_workers.pattern import enqueue, run_one
 from p01_fan_out.pattern import fan_out
 from p03_cross_agent_verification.pattern import sha256, verify
 from p04_external_state_store.pattern import link, neighbors, upsert
@@ -54,7 +56,32 @@ class FakeConnection:
         self.calls.append(("execute", args))
 
 
+class FakeTaskConnection:
+    def __init__(self, missing_dependencies):
+        self.missing_dependencies = missing_dependencies
+        self.calls = []
+
+    async def fetchval(self, query, *args):
+        self.calls.append((query, args))
+        if len(self.calls) == 1:
+            return self.missing_dependencies
+        return uuid.UUID(int=7)
+
+
 class LangGraphPatternTests(unittest.IsolatedAsyncioTestCase):
+    async def test_pool_uses_configured_database_schema(self):
+        with patch.dict("os.environ", {
+            "DATABASE_URL": "postgresql://user:password@localhost/langgraph_memory",
+            "DATABASE_SCHEMA": "multiagentdesignpatterns",
+        }):
+            with patch("common.db.asyncpg.create_pool", new_callable=AsyncMock) as create:
+                await create_pool()
+
+        self.assertEqual(
+            create.await_args.kwargs["server_settings"]["search_path"],
+            '"multiagentdesignpatterns"',
+        )
+
     async def test_fan_out_keeps_failures_as_branch_results(self):
         requests = []
 
@@ -102,6 +129,28 @@ class LangGraphPatternTests(unittest.IsolatedAsyncioTestCase):
             self.fail(f"handler must not run without a claimed task: {task}")
 
         self.assertFalse(await run_one(FakePool(), uuid.uuid4(), handler))
+
+    async def test_enqueue_rejects_missing_or_cross_run_dependencies(self):
+        connection = FakeTaskConnection(missing_dependencies=1)
+
+        with self.assertRaisesRegex(ValueError, "same run"):
+            await enqueue(connection, uuid.uuid4(), "child", "key", {},
+                           depends_on=[uuid.uuid4()])
+
+        self.assertEqual(len(connection.calls), 1)
+
+    async def test_enqueue_accepts_an_existing_same_run_dependency(self):
+        connection = FakeTaskConnection(missing_dependencies=0)
+        run_id = uuid.uuid4()
+        dependency = uuid.uuid4()
+
+        task_id = await enqueue(
+            connection, run_id, "child", "key", {}, depends_on=[dependency])
+
+        self.assertEqual(task_id, uuid.UUID(int=7))
+        self.assertEqual(len(connection.calls), 2)
+        self.assertEqual(connection.calls[0][1], (run_id, [dependency]))
+        self.assertEqual(connection.calls[1][1][-1], [dependency])
 
     async def test_external_store_graph_routes_operations(self):
         connection = FakeConnection()

@@ -29,6 +29,23 @@ Run every command from this top folder.
     export LLM_TARGET=127.0.0.1:50051 LLM_INSECURE=1
     python -m common.mock_server &
 
+For the local Windows PostgreSQL setup, keep connection settings in `.env`
+(the file is ignored by Git). On first setup, copy the example and edit the
+username and URL-encoded password:
+
+    Copy-Item .env.example .env
+    notepad .env
+    python -m p02_disposable_workers.demo --postgres
+
+`.env` sets `DATABASE_URL` to database `langgraph_memory` and
+`DATABASE_SCHEMA` to `multiagentdesignpatterns`. The schema is created by
+`apply_schema()` if it does not exist. The connecting role needs permission to
+create schemas and tables in the database. Shell environment variables override
+values in `.env`.
+
+Runtime SQL is stored in `.sql` files beside each pattern under `queries/`;
+`common/schema.sql` contains the database schema.
+
 The gRPC stubs in `common/` are generated. To rebuild them after editing the proto:
 
     python -m grpc_tools.protoc -Iproto --python_out=common --grpc_python_out=common proto/agent.proto
@@ -45,9 +62,9 @@ The gRPC stubs in `common/` are generated. To rebuild them after editing the pro
 A real model, gateway authentication, a code-execution sandbox, tracing and metrics,
 a revise loop for rejected claims, and ranking of fan-out results.
 
-## Gaps in the source article, and what the code does instead
-- Task claim: add leases, fencing and a dependency check so crashed tasks are not stuck.
-- Events: NOTIFY is not durable, so events are also stored as rows.
-- Debounce: a maximum wait stops a steady event stream from starving the planner.
-- Episodic memory: rank by outcome, repeat count and recency, not an unmaintained score.
-- Relationships: a composite primary key stops retries duplicating links.
+## Reliability safeguards
+- Tasks are leased and heartbeated; attempt numbers fence stale workers. Enqueue rejects dependencies that are missing or belong to another run, claims wait for dependencies to finish, and exhausted or blocked tasks are failed by `reap()`.
+- Event rows are the durable outbox; PostgreSQL `NOTIFY` is only a wake-up hint.
+- Debouncing waits for a quiet interval but caps the wait, so a continuous event stream cannot starve planning.
+- Episodic lessons rank failures first, then repeat count and recency.
+- Relationship rows use a composite primary key, making link retries idempotent.

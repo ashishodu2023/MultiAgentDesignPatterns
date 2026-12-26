@@ -8,6 +8,7 @@ from typing import Any, TypedDict
 
 from common.db import apply_schema, create_pool
 from common.llm import LLMClient
+from common.sql import load_sql
 from langgraph.graph import END, START, StateGraph
 from p01_fan_out.pattern import STRATEGIES
 from p02_disposable_workers import pattern as queue
@@ -27,10 +28,7 @@ async def _prepare_run(state: PipelineState) -> dict[str, str]:
     pool = state["pool"]
     run_id = state["run_id"]
     await apply_schema(pool)
-    row = await pool.fetchrow(
-        """SELECT count(*) FILTER (WHERE status = 'done')   AS ok,
-                  count(*) FILTER (WHERE status = 'failed') AS bad
-             FROM agent_tasks WHERE task_type = 'explore'""")
+    row = await pool.fetchrow(load_sql("pipeline/queries/strategy_history.sql"))
     async with LLMClient() as llm:
         strategy = await select_strategy(llm, Signals(
             horizon=0.6, evidence_confidence=0.2, context_utilization=0.1,
@@ -40,13 +38,12 @@ async def _prepare_run(state: PipelineState) -> dict[str, str]:
     chosen = STRATEGIES if strategy == "breadth_first" else STRATEGIES[:1]
     async with pool.acquire() as conn, conn.transaction():
         if not await conn.fetchval(
-                "SELECT 1 FROM agent_tasks WHERE run_id = $1", run_id):
+                load_sql("pipeline/queries/run_has_tasks.sql"), run_id):
             for name in chosen:
                 await queue.enqueue(conn, run_id, "explore", f"explore:{name}",
                                     {"task": state["objective"], "strategy": name})
         await conn.execute(
-            "INSERT INTO agent_events (run_id, event_type) VALUES ($1, 'run_started')",
-            run_id)
+            load_sql("common/queries/insert_event.sql"), run_id, "run_started")
     return {"strategy": strategy}
 
 
@@ -57,9 +54,7 @@ async def _execute_run(state: PipelineState) -> dict[str, Any]:
         await queue.reap(pool, run_id)
         async with pool.acquire() as conn, conn.transaction():
             done = await conn.fetch(
-                """SELECT task_id, output_data FROM agent_tasks
-                    WHERE run_id = $1 AND task_type = 'explore'
-                      AND status = 'done'""", run_id)
+                load_sql("pipeline/queries/completed_explores.sql"), run_id)
             for task in done:  # idempotency key makes replays harmless
                 await queue.enqueue(
                     conn, run_id, "verify", f"verify:{task['task_id']}",
@@ -67,8 +62,7 @@ async def _execute_run(state: PipelineState) -> dict[str, Any]:
                      "evidence": task["output_data"]["evidence"]},
                     depends_on=[task["task_id"]])
             return not await conn.fetchval(
-                """SELECT 1 FROM agent_tasks WHERE run_id = $1
-                      AND status IN ('pending','running') LIMIT 1""", run_id)
+                load_sql("pipeline/queries/run_has_active_tasks.sql"), run_id)
 
     finished = asyncio.Event()
 
@@ -94,9 +88,7 @@ async def _execute_run(state: PipelineState) -> dict[str, Any]:
 
 async def _collect_results(state: PipelineState) -> dict[str, list[dict[str, Any]]]:
     rows = await state["pool"].fetch(
-        """SELECT task_type, status, input_data, output_data, last_error
-             FROM agent_tasks WHERE run_id = $1 ORDER BY created_at""",
-        state["run_id"])
+        load_sql("pipeline/queries/select_run_results.sql"), state["run_id"])
     print(f"strategy={state['strategy']}")
     return {"results": [dict(row) for row in rows]}
 

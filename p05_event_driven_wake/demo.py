@@ -3,6 +3,7 @@ import asyncio
 import uuid
 
 from common.db import apply_schema, create_pool
+from common.sql import load_sql
 from p05_event_driven_wake.pattern import plan_loop
 
 
@@ -23,8 +24,7 @@ async def main() -> None:
             await asyncio.sleep(1)
             for _ in range(5):
                 await pool.execute(
-                    "INSERT INTO agent_events (run_id, event_type) VALUES ($1, 'task_done')",
-                    run_id)
+                    load_sql("common/queries/insert_event.sql"), run_id, "task_done")
                 await asyncio.sleep(0.2)
 
         async with asyncio.timeout(30), asyncio.TaskGroup() as group:

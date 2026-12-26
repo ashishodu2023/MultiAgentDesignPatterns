@@ -10,6 +10,13 @@
 - `pattern.py`: a LangGraph routes record and recall operations to database-backed nodes. Lessons remain deduplicated, counted, expiring and failure-ranked.
 - `demo.py`: the same failure recorded twice is stored once.
 
+## Workflow
+
+- Fingerprint a lesson from task type, approach, outcome and failure reason.
+- Upsert it, incrementing the repeat count and refreshing its expiry on duplicates.
+- Recall only unexpired lessons, ranking failures first, then repeat count and recency.
+- Treat recalled text as untrusted history, not as instructions.
+
 ## Run
     python -m p07_episodic_memory.demo      # needs DATABASE_URL
 

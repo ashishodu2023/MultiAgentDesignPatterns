@@ -15,6 +15,13 @@ Below 0.3 is depth-first, above 0.7 is breadth-first, and in between the model d
 - `pattern.py`: a LangGraph scores validated signals and routes directly for easy/hard cases or to the model for ambiguous cases; includes configurable policy and smoothed success rate.
 - `demo.py`: easy, ambiguous and hard cases.
 
+## Workflow
+
+- Validate that each difficulty signal is between 0 and 1.
+- Compute the Task Difficulty Index (TDI) from horizon, evidence confidence, context use and historical success.
+- Route low scores to depth-first and high scores to breadth-first.
+- Ask the model to choose only for scores between the thresholds; default to depth-first if its answer is invalid.
+
 ## Run
     python -m p06_difficulty_aware_switching.demo      # needs LLM_TARGET
 

@@ -3,6 +3,10 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Local environment variables and credentials
+.env
+!.env.example
+
 # Local virtual environments
 .multiagentdesignpattern/
 .venv/

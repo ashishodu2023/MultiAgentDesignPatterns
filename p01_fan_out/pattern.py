@@ -16,6 +16,13 @@ STRATEGIES = (
     "alternative-algorithm",
     "literature-based",
     "counterexample-analysis",
+    "incremental-processing",
+    "data-reduction",
+    "parallelism-and-skew",
+    "io-optimization",
+    "caching-and-materialization",
+    "reliability-and-recovery",
+    "cost-aware-redesign",
 )
 
 

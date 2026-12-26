@@ -10,6 +10,13 @@
 - `pattern.py`: LangGraph routes upserts, idempotent links and bounded neighbor reads to database-backed nodes. The database remains the source of truth.
 - `demo.py`: the same paper reported twice becomes one row.
 
+## Workflow
+
+- Build a stable entity key from an external identifier.
+- Upsert the entity; merge new JSON data into the existing row on a duplicate key.
+- Add relationships idempotently.
+- Read a bounded set of neighboring entities when more context is needed.
+
 ## Run
     python -m p04_external_state_store.demo      # needs DATABASE_URL
 

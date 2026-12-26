@@ -11,6 +11,7 @@ import asyncpg
 from langgraph.graph import END, START, StateGraph
 
 from common.keys import entity_key as entity_key
+from common.sql import load_sql
 
 
 class StoreState(TypedDict, total=False):
@@ -44,11 +45,7 @@ async def upsert(conn, entity_type: str, key: str, data: dict[str, Any],
 
 async def _upsert(state: StoreState) -> dict[str, uuid.UUID]:
     entity_id = await state["conn"].fetchval(
-        """INSERT INTO agent_entities (entity_type, unique_key, data, source_agent)
-           VALUES ($1, $2, $3, $4)
-           ON CONFLICT (entity_type, unique_key) DO UPDATE
-               SET data = agent_entities.data || EXCLUDED.data, updated_at = now()
-           RETURNING entity_id""",
+        load_sql("p04_external_state_store/queries/upsert_entity.sql"),
         state["entity_type"], state["key"], state["data"], state["source_agent"])
     return {"entity_id": entity_id}
 
@@ -62,8 +59,8 @@ async def link(conn, source: uuid.UUID, target: uuid.UUID, relation: str) -> Non
 
 async def _link(state: StoreState) -> dict[str, Any]:
     await state["conn"].execute(
-        """INSERT INTO entity_relationships VALUES ($1, $2, $3)
-           ON CONFLICT DO NOTHING""", state["source"], state["target"], state["relation"])
+        load_sql("p04_external_state_store/queries/insert_relationship.sql"),
+        state["source"], state["target"], state["relation"])
     return {}
 
 
@@ -77,11 +74,7 @@ async def neighbors(pool: asyncpg.Pool, source: uuid.UUID, limit: int = 20) -> l
 
 async def _neighbors(state: StoreState) -> dict[str, list[asyncpg.Record]]:
     rows = await state["pool"].fetch(
-        """SELECT r.relationship_type, e.entity_type, e.data
-             FROM entity_relationships r
-             JOIN agent_entities e ON e.entity_id = r.target_entity_id
-            WHERE r.source_entity_id = $1
-            ORDER BY r.created_at DESC LIMIT $2""",
+        load_sql("p04_external_state_store/queries/select_neighbors.sql"),
         state["source"], state["limit"])
     return {"rows": rows}
 

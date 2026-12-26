@@ -4,6 +4,7 @@ import uuid
 
 from common.db import apply_schema, create_pool
 from common.llm import LLMClient
+from common.sql import load_sql
 from p01_fan_out import pattern as p1_fan_out
 from p02_disposable_workers import pattern as q
 from p03_cross_agent_verification import pattern as v
@@ -36,13 +37,13 @@ async def main() -> None:
         await q.enqueue(c, rid, "x", "child", {}, [first])
     a = await q.claim(pool, rid, "w1")
     assert a["task_id"] == first and await q.claim(pool, rid, "w2") is None
-    await pool.execute("UPDATE agent_tasks SET lease_expires_at = now() - interval '1s' "
-                       "WHERE task_id = $1", first)
+    await pool.execute(
+        load_sql("tests/queries/expire_task_lease.sql"), first)
     b = await q.claim(pool, rid, "w2")
     await q._finish(pool, a, "w1", {"stale": True}, None)  # fenced off
     await q._finish(pool, b, "w2", {"ok": True}, None)
-    assert await pool.fetchval("SELECT output_data FROM agent_tasks WHERE task_id=$1",
-                               first) == {"ok": True}
+    assert await pool.fetchval(
+        load_sql("tests/queries/select_task_output.sql"), first) == {"ok": True}
     assert (await q.claim(pool, rid, "w3"))["idempotency_key"].endswith("child")
     print("ok 2 queue: idempotency, dependencies, lease reclaim, fencing")
 
@@ -69,7 +70,8 @@ async def main() -> None:
             calls.append(1)
             return True
         for _ in range(5):
-            await pool.execute("INSERT INTO agent_events (run_id,event_type) VALUES ($1,'e')", rid)
+            await pool.execute(
+                load_sql("common/queries/insert_event.sql"), rid, "e")
         await asyncio.wait_for(w.plan_loop(pool, rid, planner), 5)
         assert len(calls) == 1
         print("ok 5 event wake: five events, one planner call")

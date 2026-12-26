@@ -8,6 +8,8 @@ from typing import Any, Awaitable, Callable, TypedDict
 import asyncpg
 from langgraph.graph import END, START, StateGraph
 
+from common.sql import load_sql
+
 Planner = Callable[[], Awaitable[bool]]  # returns True when the run is finished
 Tick = Callable[[], Awaitable[None]]
 
@@ -48,7 +50,8 @@ async def plan_loop(pool: asyncpg.Pool, run_id: uuid.UUID, planner: Planner,
     async with pool.acquire() as listener:
         # Session lock: a single planner per run.
         if not await listener.fetchval(
-                "SELECT pg_try_advisory_lock(hashtextextended($1, 0))", str(run_id)):
+                load_sql("p05_event_driven_wake/queries/acquire_planner_lock.sql"),
+                str(run_id)):
             raise RuntimeError("another planner owns this run")
         await listener.add_listener("agent_events", on_notify)
         try:
@@ -68,13 +71,14 @@ async def plan_loop(pool: asyncpg.Pool, run_id: uuid.UUID, planner: Planner,
                 await debounce(wake, quiet_s, max_wait_s)
         finally:
             await listener.remove_listener("agent_events", on_notify)
-            await listener.execute("SELECT pg_advisory_unlock_all()")
+            await listener.execute(
+                load_sql("p05_event_driven_wake/queries/release_planner_locks.sql"))
 
 
 async def _read_events(state: PlanCycleState) -> dict[str, int | None]:
     last_event_id = await state["pool"].fetchval(
-        """SELECT max(event_id) FROM agent_events
-            WHERE run_id = $1 AND processed_at IS NULL""", state["run_id"])
+        load_sql("p05_event_driven_wake/queries/select_pending_event.sql"),
+        state["run_id"])
     return {"last_event_id": last_event_id}
 
 
@@ -90,9 +94,7 @@ async def _plan(state: PlanCycleState) -> dict[str, bool]:
 async def _ack_events(state: PlanCycleState) -> dict[str, Any]:
     # A crash before this node leaves the durable events available for redelivery.
     await state["pool"].execute(
-        """UPDATE agent_events SET processed_at = now()
-            WHERE run_id = $1 AND event_id <= $2
-              AND processed_at IS NULL""",
+        load_sql("p05_event_driven_wake/queries/acknowledge_events.sql"),
         state["run_id"], state["last_event_id"])
     return {}
 

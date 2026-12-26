@@ -12,8 +12,16 @@
 - `pattern.py`: a LangGraph runs artifact hash and test-command checks before conditionally invoking the model judge. Returns `verified`, `rejected` or `needs_review`, and fails closed.
 - `demo.py`: one verified case and two rejections.
 
+## Workflow
+
+- Require a non-empty claim and evidence.
+- Check artifact hashes and run configured test commands.
+- Reject immediately if any deterministic check fails.
+- Otherwise ask the separate model judge and return `verified` or `needs_review`.
+
 ## Run
     python -m p03_cross_agent_verification.demo      # needs LLM_TARGET
+    python demo.py --mock                            # from this folder; local mock, no gateway required
 
 ## Production notes
 - A model saying "verified" is not proof. Prefer tests and recomputation.

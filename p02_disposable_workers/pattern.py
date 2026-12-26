@@ -15,6 +15,8 @@ from typing import Any, Awaitable, Callable, TypedDict
 import asyncpg
 from langgraph.graph import END, START, StateGraph
 
+from common.sql import load_sql
+
 Handler = Callable[[asyncpg.Record], Awaitable[dict[str, Any]]]
 LEASE_S = int(os.getenv("LEASE_SECONDS", "60"))
 
@@ -33,60 +35,40 @@ class RunOneState(TypedDict, total=False):
 async def enqueue(conn, run_id: uuid.UUID, task_type: str, key: str,
                   data: dict[str, Any], depends_on: list[uuid.UUID] | None = None) -> uuid.UUID:
     """Idempotent: the same key always returns the same task."""
+    dependencies = depends_on or []
+    if dependencies:
+        missing = await conn.fetchval(
+            load_sql("p02_disposable_workers/queries/validate_dependencies.sql"),
+            run_id, dependencies)
+        if missing:
+            raise ValueError("dependencies must reference existing tasks in the same run")
     return await conn.fetchval(
-        """INSERT INTO agent_tasks
-               (run_id, task_type, idempotency_key, input_data, depends_on)
-           VALUES ($1, $2, $3, $4, $5)
-           ON CONFLICT (idempotency_key)
-           DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key
-           RETURNING task_id""",
-        run_id, task_type, f"{run_id}:{key}", data, depends_on or [])
+        load_sql("p02_disposable_workers/queries/enqueue_task.sql"),
+        run_id, task_type, f"{run_id}:{key}", data, dependencies)
 
 
 async def reap(pool: asyncpg.Pool, run_id: uuid.UUID) -> None:
     """Fail tasks that can never run again, and emit events for them."""
     async with pool.acquire() as conn, conn.transaction():
         dead = await conn.fetch(
-            """UPDATE agent_tasks t SET status = 'failed', completed_at = now(),
-                      last_error = coalesce(last_error, 'lease or dependency failed')
-                WHERE run_id = $1 AND (
-                  (status = 'running' AND lease_expires_at < now()
-                   AND attempts >= max_attempts)
-                  OR (status = 'pending' AND EXISTS (
-                      SELECT 1 FROM agent_tasks d
-                       WHERE d.task_id = ANY(t.depends_on) AND d.status = 'failed')))
-            RETURNING task_id""", run_id)
+            load_sql("p02_disposable_workers/queries/reap_tasks.sql"), run_id)
         for _ in dead:
             await conn.execute(
-                "INSERT INTO agent_events (run_id, event_type) VALUES ($1, 'task_failed')",
-                run_id)
+                load_sql("common/queries/insert_event.sql"), run_id, "task_failed")
 
 
 async def claim(pool: asyncpg.Pool, run_id: uuid.UUID, worker: str) -> asyncpg.Record | None:
     """Select and mark in ONE statement, only when dependencies are done."""
     return await pool.fetchrow(
-        """UPDATE agent_tasks SET status = 'running', lease_owner = $2,
-                  attempts = attempts + 1,
-                  lease_expires_at = now() + make_interval(secs => $3)
-            WHERE task_id = (
-                SELECT t.task_id FROM agent_tasks t
-                 WHERE t.run_id = $1 AND t.attempts < t.max_attempts
-                   AND (t.status = 'pending'
-                        OR (t.status = 'running' AND t.lease_expires_at < now()))
-                   AND NOT EXISTS (SELECT 1 FROM agent_tasks d
-                                    WHERE d.task_id = ANY(t.depends_on)
-                                      AND d.status <> 'done')
-                 ORDER BY t.created_at
-                 FOR UPDATE SKIP LOCKED LIMIT 1)
-        RETURNING *""", run_id, worker, LEASE_S)
+        load_sql("p02_disposable_workers/queries/claim_task.sql"),
+        run_id, worker, LEASE_S)
 
 
 async def _heartbeat(pool, task, worker: str) -> None:
     while True:
         await asyncio.sleep(LEASE_S / 3)
         await pool.execute(
-            """UPDATE agent_tasks SET lease_expires_at = now() + make_interval(secs => $4)
-                WHERE task_id = $1 AND lease_owner = $2 AND attempts = $3""",
+            load_sql("p02_disposable_workers/queries/heartbeat_task.sql"),
             task["task_id"], worker, task["attempts"], LEASE_S)
 
 
@@ -98,14 +80,11 @@ async def _finish(pool, task, worker: str, output: dict | None, error: str | Non
         status = "failed" if task["attempts"] >= task["max_attempts"] else "pending"
     async with pool.acquire() as conn, conn.transaction():
         updated = await conn.execute(
-            """UPDATE agent_tasks SET status = $4, output_data = $5, last_error = $6,
-                      lease_owner = NULL, lease_expires_at = NULL,
-                      completed_at = CASE WHEN $4 IN ('done','failed') THEN now() END
-                WHERE task_id = $1 AND lease_owner = $2 AND attempts = $3""",
+            load_sql("p02_disposable_workers/queries/finish_task.sql"),
             task["task_id"], worker, task["attempts"], status, output, error)
         if updated == "UPDATE 1":
             await conn.execute(
-                "INSERT INTO agent_events (run_id, event_type) VALUES ($1, $2)",
+                load_sql("common/queries/insert_event.sql"),
                 task["run_id"], f"task_{status}")
 
 
@@ -176,21 +155,16 @@ run_one_graph = _build_run_one_graph()
 
 async def ready_count(pool: asyncpg.Pool, run_id: uuid.UUID) -> int:
     return await pool.fetchval(
-        """SELECT count(*) FROM agent_tasks t
-            WHERE t.run_id = $1 AND t.attempts < t.max_attempts
-              AND (t.status = 'pending'
-                   OR (t.status = 'running' AND t.lease_expires_at < now()))
-              AND NOT EXISTS (SELECT 1 FROM agent_tasks d
-                               WHERE d.task_id = ANY(t.depends_on)
-                                 AND d.status <> 'done')""", run_id)
+        load_sql("p02_disposable_workers/queries/count_ready_tasks.sql"), run_id)
 
 
 async def supervise(pool: asyncpg.Pool, run_id: uuid.UUID, max_workers: int = 4,
-                    worker_module: str = "pipeline.worker") -> None:
+                    worker_module: str = "pipeline.worker",
+                    worker_cwd: str | None = None) -> None:
     """Drain ready tasks, giving each a brand-new interpreter and context."""
     async def slot() -> None:
         process = await asyncio.create_subprocess_exec(
-            sys.executable, "-m", worker_module, str(run_id))
+            sys.executable, "-m", worker_module, str(run_id), cwd=worker_cwd)
         try:
             code = await asyncio.wait_for(process.wait(), timeout=330)
         except TimeoutError:
