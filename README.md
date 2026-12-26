@@ -1,4 +1,4 @@
-# Seven agentic design patterns
+# Eleven agentic design patterns
 
 | Folder | Pattern | Needs |
 |---|---|---|
@@ -9,6 +9,10 @@
 | [p05_event_driven_wake](p05_event_driven_wake/README.md) | Event-Driven Wake | Postgres |
 | [p06_difficulty_aware_switching](p06_difficulty_aware_switching/README.md) | Difficulty-Aware Switching | model gateway |
 | [p07_episodic_memory](p07_episodic_memory/README.md) | Episodic Memory | Postgres |
+| [p08_supervisor_subagents](p08_supervisor_subagents/README.md) | Supervisor Subagents | local demo |
+| [p09_handoffs](p09_handoffs/README.md) | Agent Handoffs | local demo |
+| [p10_skills](p10_skills/README.md) | Skills | local demo |
+| [p11_hierarchical_teams](p11_hierarchical_teams/README.md) | Hierarchical Teams | local demo |
 
 ## Design pattern diagrams
 
@@ -32,6 +36,18 @@
 
 ### 7. Episodic Memory
 ![Episodic Memory diagram](p07_episodic_memory/diagram.svg)
+
+### 8. Supervisor Subagents
+![Supervisor Subagents diagram](p08_supervisor_subagents/diagram.svg)
+
+### 9. Agent Handoffs
+![Agent Handoffs diagram](p09_handoffs/diagram.svg)
+
+### 10. Skills
+![Skills diagram](p10_skills/diagram.svg)
+
+### 11. Hierarchical Teams
+![Hierarchical Teams diagram](p11_hierarchical_teams/diagram.svg)
 
 ### Combined pipeline
 ![Combined pipeline diagram](pipeline/diagram.svg)

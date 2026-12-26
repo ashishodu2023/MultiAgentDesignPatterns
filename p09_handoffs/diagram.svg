@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="230" viewBox="0 0 720 230">
+  <rect width="720" height="230" fill="#f8fafc"/>
+  <g font-family="Segoe UI, sans-serif" text-anchor="middle" fill="#172033">
+    <rect x="45" y="55" width="170" height="65" rx="12" fill="#dbeafe" stroke="#2563eb"/>
+    <text x="130" y="84" font-size="17">Support</text><text x="130" y="105" font-size="13">talks to user</text>
+    <rect x="275" y="55" width="170" height="65" rx="12" fill="#fef3c7" stroke="#d97706"/>
+    <text x="360" y="84" font-size="17">Billing</text><text x="360" y="105" font-size="13">talks to user</text>
+    <rect x="505" y="55" width="170" height="65" rx="12" fill="#dcfce7" stroke="#16a34a"/>
+    <text x="590" y="84" font-size="17">User</text><text x="590" y="105" font-size="13">receives each turn</text>
+    <path d="M215 78 L270 78 M445 98 C480 150 255 165 190 125 M215 108 L500 108" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="360" y="205" font-size="14">handoff includes a concise context summary</text>
+  </g>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#475569"/></marker></defs>
+</svg>
+
