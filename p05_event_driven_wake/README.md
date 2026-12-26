@@ -19,6 +19,7 @@
 
 ## Run
     python -m p05_event_driven_wake.demo      # needs DATABASE_URL
+    python demo.py                            # also works from this folder
 
 ## Production notes
 - Write the event in the same transaction as the state change.

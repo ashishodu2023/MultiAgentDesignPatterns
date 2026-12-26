@@ -10,6 +10,32 @@
 | [p06_difficulty_aware_switching](p06_difficulty_aware_switching/README.md) | Difficulty-Aware Switching | model gateway |
 | [p07_episodic_memory](p07_episodic_memory/README.md) | Episodic Memory | Postgres |
 
+## Design pattern diagrams
+
+### 1. Fan-Out
+![Fan-Out diagram](p01_fan_out/diagram.svg)
+
+### 2. Disposable Workers
+![Disposable Workers diagram](p02_disposable_workers/diagram.svg)
+
+### 3. Cross-Agent Verification
+![Cross-Agent Verification diagram](p03_cross_agent_verification/diagram.svg)
+
+### 4. External State Store
+![External State Store diagram](p04_external_state_store/diagram.svg)
+
+### 5. Event-Driven Wake
+![Event-Driven Wake diagram](p05_event_driven_wake/diagram.svg)
+
+### 6. Difficulty-Aware Switching
+![Difficulty-Aware Switching diagram](p06_difficulty_aware_switching/diagram.svg)
+
+### 7. Episodic Memory
+![Episodic Memory diagram](p07_episodic_memory/diagram.svg)
+
+### Combined pipeline
+![Combined pipeline diagram](pipeline/diagram.svg)
+
 `common/` holds the gRPC client, database pool, schema and mock model server.
 Each pattern is expressed as a LangGraph workflow; `pipeline/` composes the
 patterns into one resumable workflow ([diagram](pipeline/diagram.svg)). Postgres

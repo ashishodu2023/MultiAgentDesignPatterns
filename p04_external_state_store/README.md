@@ -19,6 +19,7 @@
 
 ## Run
     python -m p04_external_state_store.demo      # needs DATABASE_URL
+    python demo.py                               # also works from this folder
 
 ## Production notes
 - Build keys from stable identifiers (DOI, URL, resource ID), not model-written descriptions.

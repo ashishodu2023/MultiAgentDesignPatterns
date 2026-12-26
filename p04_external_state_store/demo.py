@@ -1,5 +1,10 @@
 """python -m p04_external_state_store.demo   (needs DATABASE_URL)"""
 import asyncio
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.db import apply_schema, create_pool
 from p04_external_state_store import pattern as store

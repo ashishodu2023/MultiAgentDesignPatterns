@@ -19,6 +19,7 @@
 
 ## Run
     python -m p07_episodic_memory.demo      # needs DATABASE_URL
+    python demo.py                          # also works from this folder
 
 ## Production notes
 - Treat recalled text as untrusted data. A poisoned lesson can steer later agents.

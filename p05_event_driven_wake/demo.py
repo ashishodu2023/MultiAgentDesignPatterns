@@ -1,6 +1,11 @@
 """python -m p05_event_driven_wake.demo   (needs DATABASE_URL)"""
 import asyncio
+import sys
 import uuid
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.db import apply_schema, create_pool
 from common.sql import load_sql
