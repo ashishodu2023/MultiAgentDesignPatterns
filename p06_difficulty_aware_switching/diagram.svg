@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f6368"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="32" y="38" font-size="22" font-weight="700" fill="#202124">6. Difficulty-Aware Switching</text><text x="32" y="62" font-size="13" fill="#5f6368">TDI = 0.25 H + 0.35 (1 - E) + 0.15 C + 0.25 (1 - S), recalculated after meaningful steps</text>
+<path d="M142,148 L142,178 L480,178 L480,208" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M367,148 L367,178 L480,178 L480,208" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M592,148 L592,178 L480,178 L480,208" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M817,148 L817,178 L480,178 L480,208" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M390,239 L170,239 L170,348" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M480,268 L480,348" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M570,239 L790,239 L790,348" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="60" y="90" width="165" height="58" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="1.5"/><text x="142.5" y="115.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Horizon (H)</text><text x="142.5" y="134.0" text-anchor="middle" font-size="11.5" fill="#4d5156">steps remaining</text>
+<rect x="285" y="90" width="165" height="58" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="1.5"/><text x="367.5" y="115.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Evidence (E)</text><text x="367.5" y="134.0" text-anchor="middle" font-size="11.5" fill="#4d5156">confidence</text>
+<rect x="510" y="90" width="165" height="58" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="1.5"/><text x="592.5" y="115.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Context (C)</text><text x="592.5" y="134.0" text-anchor="middle" font-size="11.5" fill="#4d5156">utilization</text>
+<rect x="735" y="90" width="165" height="58" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="1.5"/><text x="817.5" y="115.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Success (S)</text><text x="817.5" y="134.0" text-anchor="middle" font-size="11.5" fill="#4d5156">historical rate</text>
+<rect x="390" y="210" width="180" height="58" rx="10" fill="#fef3e0" stroke="#c77700" stroke-width="1.5"/><text x="480.0" y="235.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">TDI score</text><text x="480.0" y="254.0" text-anchor="middle" font-size="11.5" fill="#4d5156">0.0 to 1.0</text>
+<rect x="50" y="350" width="240" height="66" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5"/><text x="170.0" y="379.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Depth-first</text><text x="170.0" y="398.0" text-anchor="middle" font-size="11.5" fill="#4d5156">one focused agent</text>
+<rect x="360" y="350" width="240" height="66" rx="10" fill="#e8f0fe" stroke="#3367d6" stroke-width="1.5"/><text x="480.0" y="379.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">LLM-assisted choice</text><text x="480.0" y="398.0" text-anchor="middle" font-size="11.5" fill="#4d5156">falls back to depth-first</text>
+<rect x="670" y="350" width="240" height="66" rx="10" fill="#f1eafb" stroke="#7b4bc4" stroke-width="1.5"/><text x="790.0" y="379.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Breadth-first</text><text x="790.0" y="398.0" text-anchor="middle" font-size="11.5" fill="#4d5156">Fan-Out</text>
+<text x="230" y="230" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">TDI &lt; 0.3</text>
+<text x="480" y="312" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">0.3 to 0.7</text>
+<text x="730" y="230" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">TDI &gt; 0.7</text>
+</svg>

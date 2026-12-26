@@ -1,0 +1,5 @@
+grpcio>=1.66
+grpcio-tools>=1.66
+asyncpg>=0.29
+protobuf>=5
+langgraph>=1.0,<2.0

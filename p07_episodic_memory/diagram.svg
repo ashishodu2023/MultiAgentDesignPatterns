@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f6368"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="32" y="38" font-size="22" font-weight="700" fill="#202124">7. Episodic Memory</text><text x="32" y="62" font-size="13" fill="#5f6368">Lessons live outside the context and are retrieved before the next attempt</text>
+<path d="M180,172 L248,172" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M420,172 L498,172" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M660,172 L748,172" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M840,204 L840,288" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M750,322 L422,322" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M750,195 L710,195 L710,270 L395,270 L395,288" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M335,290 L335,206" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="30" y="140" width="150" height="64" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="1.5"/><text x="105.0" y="168.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">New task</text><text x="105.0" y="187.0" text-anchor="middle" font-size="11.5" fill="#4d5156">task type</text>
+<rect x="250" y="140" width="170" height="64" rx="10" fill="#f1eafb" stroke="#7b4bc4" stroke-width="1.5"/><text x="335.0" y="168.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Recall lessons</text><text x="335.0" y="187.0" text-anchor="middle" font-size="11.5" fill="#4d5156">top 5, not expired</text>
+<rect x="500" y="140" width="160" height="64" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5"/><text x="580.0" y="168.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Execute</text><text x="580.0" y="187.0" text-anchor="middle" font-size="11.5" fill="#4d5156">with lessons as data</text>
+<rect x="750" y="140" width="180" height="64" rx="10" fill="#e8f0fe" stroke="#3367d6" stroke-width="1.5"/><text x="840.0" y="168.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Outcome</text><text x="840.0" y="187.0" text-anchor="middle" font-size="11.5" fill="#4d5156">tool output, errors</text>
+<rect x="750" y="290" width="180" height="64" rx="10" fill="#fef3e0" stroke="#c77700" stroke-width="1.5"/><text x="840.0" y="318.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Reflect</text><text x="840.0" y="337.0" text-anchor="middle" font-size="11.5" fill="#4d5156">cause + alternative</text>
+<rect x="250" y="290" width="170" height="64" rx="10" fill="#f1eafb" stroke="#7b4bc4" stroke-width="1.5"/><text x="335.0" y="318.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Episode store</text><text x="335.0" y="337.0" text-anchor="middle" font-size="11.5" fill="#4d5156">dedupe, count, TTL</text>
+<text x="868" y="250" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">failure</text>
+<text x="586" y="313" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">record</text>
+<text x="553" y="262" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">success: record directly</text>
+</svg>

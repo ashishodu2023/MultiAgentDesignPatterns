@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f6368"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="32" y="38" font-size="22" font-weight="700" fill="#202124">1. Fan-Out</text><text x="32" y="62" font-size="13" fill="#5f6368">Same problem, different strategies, isolated contexts</text>
+<path d="M480,150 L480,185 L132,185 L132,218" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M132,282 L132,315 L480,315 L480,348" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M480,150 L480,185 L364,185 L364,218" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M364,282 L364,315 L480,315 L480,348" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M480,150 L480,185 L596,185 L596,218" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M596,282 L596,315 L480,315 L480,348" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M480,150 L480,185 L828,185 L828,218" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M828,282 L828,315 L480,315 L480,348" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M480,410 L480,438" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="360" y="90" width="240" height="60" rx="10" fill="#e8f0fe" stroke="#3367d6" stroke-width="1.5"/><text x="480.0" y="116.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Coordinator</text><text x="480.0" y="135.0" text-anchor="middle" font-size="11.5" fill="#4d5156">defines strategies, sets deadlines</text>
+<rect x="40" y="220" width="184" height="62" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5"/><text x="132.0" y="247.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Agent A</text><text x="132.0" y="266.0" text-anchor="middle" font-size="11.5" fill="#4d5156">optimization</text>
+<rect x="272" y="220" width="184" height="62" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5"/><text x="364.0" y="247.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Agent B</text><text x="364.0" y="266.0" text-anchor="middle" font-size="11.5" fill="#4d5156">alternative algorithm</text>
+<rect x="504" y="220" width="184" height="62" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5"/><text x="596.0" y="247.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Agent C</text><text x="596.0" y="266.0" text-anchor="middle" font-size="11.5" fill="#4d5156">literature</text>
+<rect x="736" y="220" width="184" height="62" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5"/><text x="828.0" y="247.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Agent D</text><text x="828.0" y="266.0" text-anchor="middle" font-size="11.5" fill="#4d5156">counterexamples</text>
+<rect x="340" y="350" width="280" height="60" rx="10" fill="#fef3e0" stroke="#c77700" stroke-width="1.5"/><text x="480.0" y="376.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Result evaluator</text><text x="480.0" y="395.0" text-anchor="middle" font-size="11.5" fill="#4d5156">correctness, evidence, reproducibility</text>
+<rect x="300" y="440" width="360" height="44" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="1.5"/><text x="480.0" y="467.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Promising approaches + recorded failures</text>
+</svg>

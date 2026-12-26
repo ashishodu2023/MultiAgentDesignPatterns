@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" width="960" height="720" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f6368"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="32" y="38" font-size="22" font-weight="700" fill="#202124">All Seven Patterns Together</text><text x="32" y="62" font-size="13" fill="#5f6368">Numbers show which pattern each component implements</text>
+<path d="M480,140 L480,183" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M480,247 L480,293" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M480,357 L480,403" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M480,467 L480,533" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M480,597 L480,643" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M340,436 L262,436" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M340,566 L262,566" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M620,420 L698,420" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M698,450 L622,450" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M145,405 L145,275 L698,275" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M930,283 L948,283 L948,566 L622,566" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="360" y="90" width="240" height="50" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="1.5"/><text x="480.0" y="120.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Research objective</text>
+<rect x="340" y="185" width="280" height="62" rx="10" fill="#fef3e0" stroke="#c77700" stroke-width="1.5"/><text x="480.0" y="212.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">6. Difficulty-Aware Switching</text><text x="480.0" y="231.0" text-anchor="middle" font-size="11.5" fill="#4d5156">depth or breadth?</text>
+<rect x="340" y="295" width="280" height="62" rx="10" fill="#e8f0fe" stroke="#3367d6" stroke-width="1.5"/><text x="480.0" y="322.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">1. Fan-Out coordinator</text><text x="480.0" y="341.0" text-anchor="middle" font-size="11.5" fill="#4d5156">one task per strategy</text>
+<rect x="340" y="405" width="280" height="62" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5"/><text x="480.0" y="432.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">2. Disposable Workers</text><text x="480.0" y="451.0" text-anchor="middle" font-size="11.5" fill="#4d5156">explore tasks</text>
+<rect x="340" y="535" width="280" height="62" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5"/><text x="480.0" y="562.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">3. Cross-Agent Verification</text><text x="480.0" y="581.0" text-anchor="middle" font-size="11.5" fill="#4d5156">verify tasks, fresh context</text>
+<rect x="340" y="645" width="280" height="50" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="1.5"/><text x="480.0" y="675.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Verified findings</text>
+<rect x="30" y="405" width="230" height="192" rx="10" fill="#f1eafb" stroke="#7b4bc4" stroke-width="1.5"/><text x="145.0" y="497.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">4. External State Store</text><text x="145.0" y="516.0" text-anchor="middle" font-size="11.5" fill="#4d5156">tasks, claims, evidence</text>
+<rect x="700" y="405" width="230" height="62" rx="10" fill="#f1eafb" stroke="#7b4bc4" stroke-width="1.5"/><text x="815.0" y="432.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">7. Episodic Memory</text><text x="815.0" y="451.0" text-anchor="middle" font-size="11.5" fill="#4d5156">lessons from failures</text>
+<rect x="700" y="252" width="230" height="62" rx="10" fill="#e8f0fe" stroke="#3367d6" stroke-width="1.5"/><text x="815.0" y="279.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">5. Event-Driven Wake</text><text x="815.0" y="298.0" text-anchor="middle" font-size="11.5" fill="#4d5156">planner reads fresh state</text>
+<text x="301" y="427" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">persist</text>
+<text x="301" y="557" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">persist</text>
+<text x="659" y="412" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">failure</text>
+<text x="659" y="466" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">recall</text>
+<text x="230" y="266" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">events</text>
+<text x="800" y="557" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">schedule verify</text>
+</svg>

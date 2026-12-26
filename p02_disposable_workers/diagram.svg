@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5f6368"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="32" y="38" font-size="22" font-weight="700" fill="#202124">2. Disposable Workers</text><text x="32" y="62" font-size="13" fill="#5f6368">One process, one task, fresh context; only structured output carries over</text>
+<path d="M200,195 L298,195" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M490,195 L588,195" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M740,195 L798,195" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M665,230 L665,298" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M395,160 L395,110 L115,110 L115,158" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M470,330 L115,330 L115,232" fill="none" stroke="#5f6368" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<rect x="30" y="160" width="170" height="70" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="1.5"/><text x="115.0" y="191.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Task queue</text><text x="115.0" y="210.0" text-anchor="middle" font-size="11.5" fill="#4d5156">Postgres, pending</text>
+<rect x="300" y="160" width="190" height="70" rx="10" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.5"/><text x="395.0" y="191.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Worker process</text><text x="395.0" y="210.0" text-anchor="middle" font-size="11.5" fill="#4d5156">claim + lease</text>
+<rect x="590" y="160" width="150" height="70" rx="10" fill="#e8f0fe" stroke="#3367d6" stroke-width="1.5"/><text x="665.0" y="191.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Execute</text><text x="665.0" y="210.0" text-anchor="middle" font-size="11.5" fill="#4d5156">tools, LLM call</text>
+<rect x="800" y="160" width="140" height="70" rx="10" fill="#fce8e6" stroke="#c5221f" stroke-width="1.5"/><text x="870.0" y="191.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Exit</text><text x="870.0" y="210.0" text-anchor="middle" font-size="11.5" fill="#4d5156">context destroyed</text>
+<text x="249" y="186" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">SKIP LOCKED</text>
+<rect x="470" y="300" width="390" height="60" rx="10" fill="#f1eafb" stroke="#7b4bc4" stroke-width="1.5"/><text x="665.0" y="326.0" text-anchor="middle" font-size="14" font-weight="600" fill="#202124">Result store</text><text x="665.0" y="345.0" text-anchor="middle" font-size="11.5" fill="#4d5156">output + event in one transaction, fenced by attempt</text>
+<text x="695" y="270" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">persist</text>
+<text x="255" y="103" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">lease expires: task is reclaimed</text>
+<text x="285" y="320" text-anchor="middle" font-size="11.5" fill="#3c4043" stroke="#fff" stroke-width="4" paint-order="stroke">dependencies done: next task ready</text>
+</svg>

@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package agentpatterns.v1;
+
+// Boundary between orchestration code and your model provider.
+service AgentRuntime {
+  rpc Complete(CompleteRequest) returns (CompleteResponse);
+}
+
+message CompleteRequest {
+  string role = 1;        // explore | verify | strategy | reflect
+  string prompt = 2;      // JSON payload; never put secrets here
+  string request_id = 3;  // idempotency and tracing
+}
+
+message CompleteResponse {
+  string text = 1;        // JSON object
+  uint32 input_tokens = 2;
+  uint32 output_tokens = 3;
+}
