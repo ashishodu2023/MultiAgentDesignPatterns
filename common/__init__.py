@@ -1,3 +1,3 @@
-from .config import load_environment
+from common.config import load_environment
 
 load_environment()

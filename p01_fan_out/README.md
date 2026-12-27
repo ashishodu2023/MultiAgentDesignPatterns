@@ -36,5 +36,6 @@ These are strategy labels, not separate algorithms. The demo simulates their out
 
 ## Production notes
 - Make strategies really different. Identical names are rejected, but similar prompts still waste money.
-- Ranking the results is up to you; score on correctness, evidence and reproducibility.
+- `rank_outcomes()` ranks successful branches first and supports a custom async
+  evaluator. Score on correctness, evidence and reproducibility.
 - For multi-host execution, put each branch on a queue (see pattern 2).

@@ -52,7 +52,7 @@
 ### Combined pipeline
 ![Combined pipeline diagram](pipeline/diagram.svg)
 
-`common/` holds the gRPC client, database pool, schema and mock model server.
+`common/` holds the real gRPC/OpenAI-compatible model clients, database pool and schema.
 The resumable `pipeline/` workflow composes all eleven patterns across its
 coordinator and disposable worker ([diagram](pipeline/diagram.svg)); verification,
 external-state persistence and episodic memory run in `pipeline/worker.py`.
@@ -75,10 +75,6 @@ Run every command from this top folder.
     export DATABASE_URL=postgresql://USER@HOST/DB?sslmode=verify-full
     export LLM_TARGET=your-gateway:443     # LLM_CA_FILE for a private CA
 
-    # local testing only: mock model, no TLS, throwaway database
-    export LLM_TARGET=127.0.0.1:50051 LLM_INSECURE=1
-    python -m common.mock_server &
-
 For the local Windows PostgreSQL setup, keep connection settings in `.env`
 (the file is ignored by Git). On first setup, copy the example and edit the
 username and URL-encoded password:
@@ -99,7 +95,7 @@ Runtime SQL is stored in `.sql` files beside each pattern under `queries/`;
 The gRPC stubs in `common/` are generated. To rebuild them after editing the proto:
 
     python -m grpc_tools.protoc -Iproto --python_out=common --grpc_python_out=common proto/agent.proto
-    sed -i.bak 's/^import agent_pb2 as/from . import agent_pb2 as/' common/agent_pb2_grpc.py
+    sed -i.bak 's/^from agent_pb2/from common import agent_pb2/' common/agent_pb2_grpc.py
 
 ## Test and run everything
 
@@ -108,9 +104,42 @@ The gRPC stubs in `common/` are generated. To rebuild them after editing the pro
     python -m pipeline.pipeline "Reduce nightly ETL latency"
     # resume after a crash: pipeline "same objective" RUN_ID
 
-## Not included
-A real model, gateway authentication, a code-execution sandbox, tracing and metrics,
-a revise loop for rejected claims, and ranking of fan-out results.
+## Run each pattern demo
+
+Run these commands from the repository root:
+
+    python -m p01_fan_out.demo
+    python -m p02_disposable_workers.demo
+    python -m p03_cross_agent_verification.demo
+    python -m p04_external_state_store.demo
+    python -m p05_event_driven_wake.demo
+    python -m p06_difficulty_aware_switching.demo
+    python -m p07_episodic_memory.demo
+    python -m p08_supervisor_subagents.demo
+    python -m p09_handoffs.demo
+    python -m p10_skills.demo
+    python -m p11_hierarchical_teams.demo
+
+## Model, security and execution options
+- Set `LLM_PROVIDER=openai-compatible` with `OPENAI_API_KEY`, `OPENAI_BASE_URL`
+  and `OPENAI_MODEL` to use a real OpenAI-compatible model.
+- The default gRPC gateway supports bearer authentication through `LLM_API_KEY`
+  plus optional `LLM_TENANT_ID` and `LLM_PROJECT_ID` metadata. gRPC uses TLS.
+- `common/sandbox.py` runs generated Python without a shell and with no network.
+  Set `SANDBOX_DOCKER_IMAGE` to execute inside Docker with memory, PID and
+  network limits.
+- `common/observability.py` uses LangSmith run contexts for model calls,
+  fan-out, verification, sandbox execution and revisions. Enable hosted tracing
+  with `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY` and `LANGSMITH_PROJECT`.
+  Metric values are attached to the active run's metadata.
+- Cross-agent verification can revise rejected or unclear claims through
+  `revise_and_verify()`; fan-out branches can be ranked with `rank_outcomes()`.
+- Set `DEEPEVAL_ENABLED=1` to run Deepeval's Faithfulness and Hallucination
+  metrics against claim evidence. Answer Relevancy also runs when a question is
+  supplied; G-Eval Answer Correctness runs when an expected output is supplied.
+  Scores are included in each verification result and attached to the active
+  LangSmith run. Metrics use Deepeval's configured model provider
+  and default to a 0.7 threshold (`DEEPEVAL_THRESHOLD`).
 
 ## Reliability safeguards
 - Tasks are leased and heartbeated; attempt numbers fence stale workers. Enqueue rejects dependencies that are missing or belong to another run, claims wait for dependencies to finish, and exhausted or blocked tasks are failed by `reap()`.

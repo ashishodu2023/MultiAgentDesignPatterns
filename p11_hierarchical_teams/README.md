@@ -25,3 +25,6 @@
 - Use hierarchy only when ownership or task decomposition warrants another layer.
 - Bound nesting and leaf concurrency; make cancellation and failure propagation explicit.
 - Include team paths and correlation IDs in traces so handoffs remain debuggable.
+- The pipeline can connect each team branch to the shared model gateway, verified
+  claims can be revised with `revise_and_verify()`, and fan-out-style exploration
+  branches can be ranked with `rank_outcomes()`.

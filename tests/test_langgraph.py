@@ -4,8 +4,15 @@ from unittest.mock import AsyncMock, patch
 
 from common.db import create_pool
 from p02_disposable_workers.pattern import enqueue, run_one
-from p01_fan_out.pattern import fan_out
-from p03_cross_agent_verification.pattern import sha256, verify
+from p01_fan_out.pattern import fan_out, rank_outcomes
+from p03_cross_agent_verification.pattern import (
+    Verdict,
+    revise_and_verify,
+    sha256,
+    verify,
+)
+from common.sandbox import execute_python
+from common.observability import metric, trace_span
 from p04_external_state_store.pattern import link, neighbors, upsert
 from p05_event_driven_wake.pattern import plan_cycle_graph
 from p06_difficulty_aware_switching.pattern import Signals, select_strategy
@@ -69,6 +76,40 @@ class FakeTaskConnection:
 
 
 class LangGraphPatternTests(unittest.IsolatedAsyncioTestCase):
+    async def test_observability_records_langsmith_runs_and_metrics(self):
+        from contextlib import contextmanager
+
+        class FakeRun:
+            id = uuid.UUID(int=1)
+
+            def __init__(self):
+                self.metadata = {}
+                self.outputs = None
+
+            def add_metadata(self, metadata):
+                self.metadata.update(metadata)
+
+            def end(self, outputs):
+                self.outputs = outputs
+
+        run = FakeRun()
+        trace_args = {}
+
+        @contextmanager
+        def fake_trace(name, **kwargs):
+            trace_args.update(name=name, **kwargs)
+            yield run
+
+        with patch("common.observability.langsmith_trace", side_effect=fake_trace):
+            with patch("common.observability.get_current_run_tree", return_value=run):
+                with trace_span("test.operation", {"case": "langsmith"}):
+                    metric("test.score", 0.9, {"kind": "quality"})
+
+        self.assertEqual(trace_args["name"], "test.operation")
+        self.assertEqual(trace_args["inputs"], {"case": "langsmith"})
+        self.assertEqual(run.metadata["metric.test.score{kind=quality}"], 0.9)
+        self.assertEqual(run.outputs, {"success": True})
+
     async def test_pool_uses_configured_database_schema(self):
         with patch.dict("os.environ", {
             "DATABASE_URL": "postgresql://user:password@localhost/langgraph_memory",
@@ -105,6 +146,51 @@ class LangGraphPatternTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "quorum not met"):
             await fan_out("goal", explore, ("one",), min_success=1)
 
+    async def test_fan_out_results_are_ranked_successes_first(self):
+        async def explore(task, strategy):
+            if strategy == "weak":
+                return {"value": 1}
+            return {"value": 1, "evidence": "strong"}
+
+        outcomes = await fan_out(
+            "goal", explore, ("weak", "strong"), min_success=2)
+        ranked = await rank_outcomes(outcomes)
+
+        self.assertEqual(ranked[0].outcome.strategy, "strong")
+        self.assertGreater(ranked[0].score, ranked[1].score)
+
+    async def test_rejected_claim_can_be_revised_and_reverified(self):
+        class RevisingLLM:
+            def __init__(self):
+                self.calls = 0
+
+            async def complete(self, role, payload):
+                self.calls += 1
+                if self.calls == 1:
+                    return {"supported": False, "issues": ["missing test"]}
+                return {"supported": True, "issues": []}
+
+        llm = RevisingLLM()
+
+        async def producer(claim, verdict):
+            self.assertEqual(verdict.status, "needs_review")
+            return "The revised claim is supported by tests"
+
+        with patch.dict("os.environ", {"DEEPEVAL_ENABLED": "0"}):
+            revision = await revise_and_verify(
+                llm, "Initial claim", ["unit log"], producer, max_revisions=1)
+
+        self.assertEqual(revision.verdict.status, "verified")
+        self.assertEqual(revision.revisions, (
+            "The revised claim is supported by tests",))
+
+    async def test_python_sandbox_runs_without_a_shell(self):
+        result = await execute_python(
+            "print(sum(i * i for i in range(5)))", timeout_s=5)
+
+        self.assertTrue(result.ok)
+        self.assertEqual(result.stdout.strip(), "30")
+
     async def test_verification_rejects_bad_artifact_before_model_call(self):
         llm = FakeLLM({"supported": True, "issues": []})
         artifact = {"content": "changed", "sha256": sha256("original")}
@@ -113,6 +199,40 @@ class LangGraphPatternTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(verdict.status, "rejected")
         self.assertEqual(llm.calls, 0)
+
+    async def test_deepeval_runs_contextual_and_reference_metrics_when_enabled(self):
+        class MetricStub:
+            def __init__(self):
+                self.score = 0.9
+                self.success = True
+                self.reason = ""
+
+            def measure(self, _test_case):
+                return self.score
+
+        with patch.dict("os.environ", {
+            "DEEPEVAL_ENABLED": "1",
+            "DEEPEVAL_THRESHOLD": "0.7",
+        }):
+            with patch("deepeval.metrics.FaithfulnessMetric", return_value=MetricStub()), \
+                    patch("deepeval.metrics.HallucinationMetric", return_value=MetricStub()), \
+                    patch("deepeval.metrics.AnswerRelevancyMetric", return_value=MetricStub()), \
+                    patch("deepeval.metrics.GEval", return_value=MetricStub()) as geval:
+                verdict = await verify(
+                    FakeLLM({"supported": True, "issues": []}),
+                    "The result is 42.",
+                    ["Calculation output: 42"],
+                    question="What is the result?",
+                    expected_output="42",
+                )
+
+        self.assertEqual(verdict.status, "verified")
+        self.assertEqual(set(verdict.metrics), {
+            "faithfulness", "hallucination", "answer_relevancy",
+            "answer_correctness",
+        })
+        self.assertEqual(verdict.metrics["answer_correctness"], 0.9)
+        self.assertEqual(geval.call_args.kwargs["name"], "Answer Correctness")
 
     async def test_strategy_graph_routes_easy_and_ambiguous_tasks(self):
         llm = FakeLLM({"strategy": "breadth_first"})

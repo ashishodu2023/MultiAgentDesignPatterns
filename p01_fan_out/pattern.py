@@ -6,6 +6,8 @@ import operator
 from dataclasses import dataclass
 from typing import Annotated, Any, Awaitable, Callable, TypedDict
 
+from common.observability import metric, trace_span
+
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
@@ -32,6 +34,16 @@ class Outcome:
     ok: bool
     result: dict[str, Any] | None = None
     error: str | None = None
+
+
+Ranker = Callable[[Outcome], Awaitable[float | tuple[float, str]]]
+
+
+@dataclass(frozen=True)
+class RankedOutcome:
+    outcome: Outcome
+    score: float
+    reason: str = ""
 
 
 class FanOutState(TypedDict, total=False):
@@ -100,14 +112,51 @@ async def fan_out(task: str, explore: Explorer,
     """Run strategies as parallel LangGraph branches with bounded concurrency."""
     if len(set(strategies)) != len(strategies):
         raise ValueError("duplicate strategies add cost, not diversity")
-    result = await fan_out_graph.ainvoke({
-        "task": task,
-        "explore": explore,
-        "strategies": strategies,
+    with trace_span("fan_out.run", {
+        "strategy_count": len(strategies),
         "max_parallel": max_parallel,
-        "timeout_s": timeout_s,
-        "min_success": min_success,
-        "slots": asyncio.Semaphore(max_parallel),
-        "outcomes": [],
-    })
-    return result["outcomes"]
+    }):
+        result = await fan_out_graph.ainvoke({
+            "task": task,
+            "explore": explore,
+            "strategies": strategies,
+            "max_parallel": max_parallel,
+            "timeout_s": timeout_s,
+            "min_success": min_success,
+            "slots": asyncio.Semaphore(max_parallel),
+            "outcomes": [],
+        })
+        metric("fan_out.outcomes", len(result["outcomes"]))
+        metric("fan_out.successes",
+               sum(outcome.ok for outcome in result["outcomes"]))
+        return result["outcomes"]
+
+
+async def rank_outcomes(
+    outcomes: list[Outcome],
+    ranker: Ranker | None = None,
+) -> list[RankedOutcome]:
+    """Rank successful fan-out branches by evidence; failures remain last."""
+    with trace_span("fan_out.rank", {"outcome_count": len(outcomes)}):
+        ranked: list[RankedOutcome] = []
+        for outcome in outcomes:
+            if ranker is None:
+                evidence = outcome.result or {}
+                score = float(bool(outcome.ok))
+                evidence_size = sum(len(str(value)) for value in evidence.values())
+                score += min(evidence_size, 100) / 100
+                reason = "successful result with returned evidence" if outcome.ok \
+                    else "failed or timed out"
+            else:
+                ranking = await ranker(outcome)
+                if isinstance(ranking, tuple):
+                    score, reason = ranking
+                else:
+                    score, reason = float(ranking), "ranked by custom evaluator"
+            ranked.append(RankedOutcome(outcome, score, reason))
+        ranked.sort(
+            key=lambda item: (item.outcome.ok, item.score),
+            reverse=True,
+        )
+        metric("fan_out.ranked", len(ranked))
+        return ranked

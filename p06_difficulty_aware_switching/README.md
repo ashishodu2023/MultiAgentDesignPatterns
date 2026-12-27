@@ -23,7 +23,7 @@ Below 0.3 is depth-first, above 0.7 is breadth-first, and in between the model d
 - Ask the model to choose only for scores between the thresholds; default to depth-first if its answer is invalid.
 
 ## Run
-    python -m p06_difficulty_aware_switching.demo       # standalone local mock
+    python -m p06_difficulty_aware_switching.demo       # requires a configured real model
     python demo.py                                      # also works from this folder
     python demo.py --gateway                            # use configured LLM_TARGET
 

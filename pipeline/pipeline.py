@@ -9,10 +9,10 @@ from dataclasses import dataclass
 from typing import Any, TypedDict
 
 from common.db import apply_schema, create_pool
-from common.llm import LLMClient
+from common.llm import LLMClient, create_model_client
 from common.sql import load_sql
 from langgraph.graph import END, START, StateGraph
-from p01_fan_out.pattern import STRATEGIES
+from p01_fan_out.pattern import Outcome, STRATEGIES, rank_outcomes
 from p02_disposable_workers import pattern as queue
 from p08_supervisor_subagents.pattern import (
     Assignment as SpecialistAssignment,
@@ -212,7 +212,7 @@ async def _prepare_run(state: PipelineState) -> dict[str, Any]:
     run_id = state["run_id"]
     await apply_schema(pool)
     row = await pool.fetchrow(load_sql("pipeline/queries/strategy_history.sql"))
-    async with LLMClient() as llm:
+    async with create_model_client() as llm:
         strategy = await select_strategy(llm, Signals(
             horizon=0.6, evidence_confidence=0.2, context_utilization=0.1,
             historical_success=smoothed_success(row["ok"], row["bad"])))
@@ -250,7 +250,8 @@ async def _execute_run(state: PipelineState) -> dict[str, Any]:
                 await queue.enqueue(
                     conn, run_id, "verify", f"verify:{task['task_id']}",
                     {"claim": task["output_data"]["claim"],
-                     "evidence": task["output_data"]["evidence"]},
+                     "evidence": task["output_data"]["evidence"],
+                     "question": state["objective"]},
                     depends_on=[task["task_id"]])
             return not await conn.fetchval(
                 load_sql("pipeline/queries/run_has_active_tasks.sql"), run_id)
@@ -282,6 +283,22 @@ async def _collect_results(state: PipelineState) -> dict[str, list[dict[str, Any
         load_sql("pipeline/queries/select_run_results.sql"), state["run_id"])
     print(f"strategy={state['strategy']}")
     results = [dict(row) for row in rows]
+    exploration_outcomes = [
+        Outcome(
+            strategy=str(row["input_data"].get("strategy", "unknown")),
+            ok=row["status"] == "done",
+            result=row["output_data"] if row["status"] == "done" else None,
+            error=row["output_data"].get("error")
+            if row["status"] != "done" else None,
+        )
+        for row in results
+        if row["task_type"] == "explore"
+    ]
+    ranked_explorations = await rank_outcomes(exploration_outcomes)
+    if ranked_explorations:
+        print("ranked_explorations=" + ", ".join(
+            f"{item.outcome.strategy}:{item.score:.2f}"
+            for item in ranked_explorations))
     handoff = await _handoff_user_summary(state["objective"], results)
     for turn in handoff.turns:
         print(f"{turn.agent} to user: {turn.message}")

@@ -21,9 +21,16 @@
 
 ## Run
     python -m p03_cross_agent_verification.demo      # needs LLM_TARGET
-    python demo.py --mock                            # from this folder; local mock, no gateway required
+    python demo.py                                     # from this folder; requires a real provider
 
 ## Production notes
 - A model saying "verified" is not proof. Prefer tests and recomputation.
-- `run_check` is not a sandbox. Run generated code in an isolated container.
+- Use `run_python_check()` for bounded generated-code checks. Set
+  `SANDBOX_DOCKER_IMAGE` for container isolation; by default it uses an
+  isolated temporary directory and process.
+- Use `revise_and_verify()` to ask the producer to revise rejected or
+  `needs_review` claims, with a bounded revision count.
+- Set `DEEPEVAL_ENABLED=1` to add Deepeval Faithfulness and Hallucination
+  evaluations. Answer Relevancy runs when `question` is supplied, and G-Eval
+  Answer Correctness runs when `expected_output` is supplied.
 - A different model can reduce shared mistakes but does not guarantee independence.

@@ -6,7 +6,7 @@ import os
 
 import asyncpg
 
-from .sql import load_sql, quote_identifier, render_sql
+from common.sql import load_sql, quote_identifier, render_sql
 
 
 def _database_schema() -> str:

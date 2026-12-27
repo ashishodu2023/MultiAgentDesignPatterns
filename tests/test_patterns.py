@@ -1,4 +1,4 @@
-"""Needs DATABASE_URL, LLM_TARGET and a running mock server. python -m tests.test_patterns"""
+"""Needs DATABASE_URL and a configured real model provider. python -m tests.test_patterns"""
 import asyncio
 import uuid
 

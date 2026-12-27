@@ -7,7 +7,7 @@ import uuid
 from typing import Any
 
 from common.db import create_pool
-from common.llm import LLMClient
+from common.llm import create_model_client
 from p02_disposable_workers import pattern as queue
 from p03_cross_agent_verification import pattern as verification
 from p04_external_state_store import pattern as store
@@ -32,7 +32,7 @@ def _exploration_prompt(
 async def main(run_id: uuid.UUID) -> None:
     pool = await create_pool()
     try:
-        async with LLMClient() as llm:
+        async with create_model_client() as llm:
             async def handle(task) -> dict[str, Any]:
                 data, agent = task["input_data"], str(task["task_id"])
                 try:
@@ -45,8 +45,23 @@ async def main(run_id: uuid.UUID) -> None:
                             pool, "explore", data["strategy"], "success")
                         return found
 
-                    verdict = await verification.verify(
-                        llm, data["claim"], data["evidence"])
+                    async def revise_claim(claim, verdict):
+                        reply = await llm.complete("revise", {
+                            "claim": claim,
+                            "issues": verdict.issues,
+                            "evidence": data["evidence"],
+                        })
+                        revised = reply.get("claim")
+                        if not isinstance(revised, str) or not revised.strip():
+                            raise ValueError("model returned no revised claim")
+                        return revised
+
+                    revision = await verification.revise_and_verify(
+                        llm, data["claim"], data["evidence"],
+                        revise_claim, max_revisions=2,
+                        question=data.get("question"),
+                        expected_output=data.get("expected_output"))
+                    verdict = revision.verdict
                     async with pool.acquire() as conn, conn.transaction():
                         claim = await store.upsert(
                             conn, "claim", store.entity_key(data["claim"]),
@@ -56,7 +71,11 @@ async def main(run_id: uuid.UUID) -> None:
                                 conn, "evidence", store.entity_key(item),
                                 {"text": item}, agent)
                             await store.link(conn, claim, evidence, "supported_by")
-                    return {"verdict": verdict.status, "issues": verdict.issues}
+                    return {
+                        "verdict": verdict.status,
+                        "issues": verdict.issues,
+                        "metrics": verdict.metrics,
+                    }
                 except Exception as exc:
                     reason = f"{type(exc).__name__}: {exc}"[:500]
                     try:
