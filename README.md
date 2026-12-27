@@ -130,8 +130,13 @@ Run these commands from the repository root:
   network limits.
 - `common/observability.py` uses LangSmith run contexts for model calls,
   fan-out, verification, sandbox execution and revisions. Enable hosted tracing
-  with `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY` and `LANGSMITH_PROJECT`.
-  Metric values are attached to the active run's metadata.
+  with `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`, `LANGSMITH_ENDPOINT`,
+  `LANGSMITH_AGENT_ID` and `LANGSMITH_AGENT_ENVIRONMENT`. Agent addressing
+  routes traces without `LANGSMITH_PROJECT`. Custom spans record summary
+  attributes and metric values without prompts or claim text; LangGraph's
+  automatic traces may include graph state. Set `LANGSMITH_HIDE_INPUTS=true`
+  and `LANGSMITH_HIDE_OUTPUTS=true` if those values must not be sent. Root
+  spans flush queued trace writes when they finish.
 - Cross-agent verification can revise rejected or unclear claims through
   `revise_and_verify()`; fan-out branches can be ranked with `rank_outcomes()`.
 - Set `DEEPEVAL_ENABLED=1` to run Deepeval's Faithfulness and Hallucination

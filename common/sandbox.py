@@ -29,7 +29,7 @@ async def execute_python(
     if not source.strip():
         raise ValueError("sandbox source must not be empty")
 
-    with trace_span("sandbox.execute_python", {"timeout_s": timeout_s}):
+    with trace_span("sandbox.execute_python", {"timeout_s": timeout_s}) as run:
         docker_image = os.getenv("SANDBOX_DOCKER_IMAGE")
         if docker_image:
             argv = [
@@ -76,6 +76,11 @@ async def execute_python(
             )
             metric("sandbox.execute.count", 1)
             metric("sandbox.execute.success", 1 if result.ok else 0)
+            run.end(outputs={
+                "success": result.ok,
+                "exit_code": result.exit_code,
+                "timed_out": result.timed_out,
+            })
             return result
         finally:
             if not docker_image and "temp_dir" in locals():

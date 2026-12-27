@@ -89,7 +89,7 @@ async def verify(llm: LLMClient, claim: str, evidence: list[str],
     with trace_span("verification.verify", {
         "claim_length": len(claim),
         "evidence_count": len(evidence),
-    }):
+    }) as run:
         result = await verification_graph.ainvoke({
             "llm": llm,
             "claim": claim,
@@ -101,6 +101,10 @@ async def verify(llm: LLMClient, claim: str, evidence: list[str],
         })
         verdict = result["verdict"]
         metric("verification.verdict", 1, {"status": verdict.status})
+        run.end(outputs={
+            "status": verdict.status,
+            "metrics": verdict.metrics,
+        })
         return verdict
 
 
@@ -118,7 +122,7 @@ async def revise_and_verify(
     """Ask the producer to revise rejected or unclear claims, then verify again."""
     if max_revisions < 0:
         raise ValueError("max_revisions must not be negative")
-    with trace_span("verification.revise", {"max_revisions": max_revisions}):
+    with trace_span("verification.revise", {"max_revisions": max_revisions}) as run:
         revisions: list[str] = []
         current_claim = claim
         verdict = await verify(
@@ -136,6 +140,11 @@ async def revise_and_verify(
                 llm, current_claim, evidence, artifacts, checks,
                 question, expected_output)
         metric("verification.revisions", len(revisions))
+        run.end(outputs={
+            "status": verdict.status,
+            "revision_count": len(revisions),
+            "metrics": verdict.metrics,
+        })
         return RevisionResult(current_claim, verdict, tuple(revisions))
 
 

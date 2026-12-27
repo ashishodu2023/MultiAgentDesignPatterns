@@ -90,7 +90,7 @@ class LLMClient:
             prompt=json.dumps(payload),
             request_id=request_id,
         )
-        with trace_span("llm.complete", {"role": role, "gateway": "grpc"}):
+        with trace_span("llm.complete", {"role": role, "gateway": "grpc"}) as run:
             async with self._slots:
                 reply = await self._stub.Complete(
                     request, timeout=self._deadline_s, metadata=metadata)
@@ -100,6 +100,11 @@ class LLMClient:
             metric("llm.input_tokens", reply.input_tokens)
             metric("llm.output_tokens", reply.output_tokens)
             metric("llm.complete.success", 1, {"role": role})
+            run.end(outputs={
+                "response_fields": sorted(result),
+                "input_tokens": reply.input_tokens,
+                "output_tokens": reply.output_tokens,
+            })
             return result
 
     async def close(self) -> None:
@@ -148,7 +153,7 @@ class OpenAIClient:
         with trace_span("llm.complete", {
             "role": role, "gateway": "openai-compatible",
             "request_id": request_id,
-        }):
+        }) as run:
             response = await self._http.post(
                 f"{self.base_url}/chat/completions",
                 json=body,
@@ -164,6 +169,11 @@ class OpenAIClient:
             metric("llm.input_tokens", int(usage.get("prompt_tokens", 0)))
             metric("llm.output_tokens", int(usage.get("completion_tokens", 0)))
             metric("llm.complete.success", 1, {"role": role})
+            run.end(outputs={
+                "response_fields": sorted(result),
+                "input_tokens": int(usage.get("prompt_tokens", 0)),
+                "output_tokens": int(usage.get("completion_tokens", 0)),
+            })
             return result
 
     async def close(self) -> None:

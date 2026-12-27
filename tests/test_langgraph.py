@@ -1,6 +1,6 @@
 import unittest
 import uuid
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from common.db import create_pool
 from p02_disposable_workers.pattern import enqueue, run_one
@@ -85,6 +85,9 @@ class LangGraphPatternTests(unittest.IsolatedAsyncioTestCase):
             def __init__(self):
                 self.metadata = {}
                 self.outputs = None
+                self.parent_run_id = None
+                self.client = Mock()
+                self.ls_client = self.client
 
             def add_metadata(self, metadata):
                 self.metadata.update(metadata)
@@ -100,15 +103,28 @@ class LangGraphPatternTests(unittest.IsolatedAsyncioTestCase):
             trace_args.update(name=name, **kwargs)
             yield run
 
-        with patch("common.observability.langsmith_trace", side_effect=fake_trace):
-            with patch("common.observability.get_current_run_tree", return_value=run):
-                with trace_span("test.operation", {"case": "langsmith"}):
-                    metric("test.score", 0.9, {"kind": "quality"})
+        with patch.dict("os.environ", {
+            "LANGSMITH_AGENT_ID": "multiagentdesignpatterns",
+            "LANGSMITH_AGENT_ENVIRONMENT": "local",
+        }):
+            with patch("common.observability.langsmith_trace", side_effect=fake_trace):
+                with patch("common.observability.get_current_run_tree", return_value=run):
+                    with trace_span("test.operation", {"case": "langsmith"}):
+                        metric("test.score", 0.9, {"kind": "quality"})
+                    self.assertEqual(trace_args["name"], "test.operation")
+                    self.assertEqual(trace_args["inputs"], {"case": "langsmith"})
+                    self.assertEqual(trace_args["address"]["kind"], "AGENT")
+                    self.assertEqual(trace_args["address"]["id"], "multiagentdesignpatterns")
+                    self.assertEqual(trace_args["address"]["environment"], "LOCAL")
+                    self.assertNotIn("project_name", trace_args)
+                    self.assertEqual(run.metadata["metric.test.score{kind=quality}"], 0.9)
+                    self.assertEqual(run.outputs, {"success": True})
+                    run.parent_run_id = uuid.uuid4()
+                    run.outputs = None
+                    with trace_span("test.nested"):
+                        pass
 
-        self.assertEqual(trace_args["name"], "test.operation")
-        self.assertEqual(trace_args["inputs"], {"case": "langsmith"})
-        self.assertEqual(run.metadata["metric.test.score{kind=quality}"], 0.9)
-        self.assertEqual(run.outputs, {"success": True})
+        run.client.flush.assert_called_once_with()
 
     async def test_pool_uses_configured_database_schema(self):
         with patch.dict("os.environ", {

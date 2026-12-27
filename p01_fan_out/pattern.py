@@ -115,7 +115,7 @@ async def fan_out(task: str, explore: Explorer,
     with trace_span("fan_out.run", {
         "strategy_count": len(strategies),
         "max_parallel": max_parallel,
-    }):
+    }) as run:
         result = await fan_out_graph.ainvoke({
             "task": task,
             "explore": explore,
@@ -129,6 +129,10 @@ async def fan_out(task: str, explore: Explorer,
         metric("fan_out.outcomes", len(result["outcomes"]))
         metric("fan_out.successes",
                sum(outcome.ok for outcome in result["outcomes"]))
+        run.end(outputs={
+            "outcome_count": len(result["outcomes"]),
+            "success_count": sum(outcome.ok for outcome in result["outcomes"]),
+        })
         return result["outcomes"]
 
 
@@ -137,7 +141,7 @@ async def rank_outcomes(
     ranker: Ranker | None = None,
 ) -> list[RankedOutcome]:
     """Rank successful fan-out branches by evidence; failures remain last."""
-    with trace_span("fan_out.rank", {"outcome_count": len(outcomes)}):
+    with trace_span("fan_out.rank", {"outcome_count": len(outcomes)}) as run:
         ranked: list[RankedOutcome] = []
         for outcome in outcomes:
             if ranker is None:
@@ -159,4 +163,14 @@ async def rank_outcomes(
             reverse=True,
         )
         metric("fan_out.ranked", len(ranked))
+        run.end(outputs={
+            "ranking": [
+                {
+                    "strategy": item.outcome.strategy,
+                    "score": item.score,
+                    "success": item.outcome.ok,
+                }
+                for item in ranked
+            ],
+        })
         return ranked
